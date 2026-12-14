@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>曼联保级模拟器：最后一道防线 | Manchester United Survival Simulator</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#090c11;color:#faf7eb;font:16px "Microsoft YaHei",sans-serif;display:grid;place-items:center;min-height:100dvh;overflow:hidden}
+main{width:min(100vw,177.77dvh,1440px);container-type:inline-size;position:relative;touch-action:none;user-select:none}
+canvas{display:block;width:100%}#ui{position:absolute;inset:0;font-size:1.55cqw}button{font:inherit;font-weight:800;background:#202631;color:inherit;border:0;cursor:pointer;padding:.7cqw 1.15cqw;white-space:nowrap}button:hover,button:focus-visible{background:#394555;outline:1px solid #fff}button:active{translate:0 1px}
+.red,.red:hover{background:#cc2029;color:white}.gold{color:#f4c348}.mono,b,small{font-family:Consolas,monospace}.top,.bar,.row{display:flex;align-items:center;gap:.45cqw}.top{position:absolute;top:2.6cqw;left:4cqw;right:4cqw;font:bold 1.28cqw monospace;letter-spacing:.12em}.push{margin-left:auto}.top button{font-size:1.32cqw;letter-spacing:0}
+.brand{position:absolute;left:4cqw;top:10cqw;text-shadow:0 .4cqw #090b10}
+h1{font:1000 6.1cqw/1.2 "Microsoft YaHei",sans-serif;margin:.65cqw 0;letter-spacing:-.05em;transform:skew(-6deg);-webkit-text-stroke:.14cqw}
+.sub{font-size:2.75cqw;letter-spacing:.17em;font-weight:1000;color:#ff434a;transform:skew(-6deg)}.sub:before{content:"";display:inline-block;width:4cqw;height:.42cqw;background:currentColor;vertical-align:middle;margin-right:1cqw}
+.menu{position:absolute;bottom:0;width:100%;padding:1.65cqw 4cqw 2cqw;background:#10151df7;border-top:1px solid #424958}
+.levels{display:grid;grid-template-columns:repeat(4,1fr);gap:.6cqw;margin:.9cqw 0 1.45cqw}.levels button{display:flex;text-align:left;align-items:center;border-top:.31cqw solid #46505e;gap:1cqw;padding:1cqw}.levels .on{border-color:#fa343b;background:#382027}.levels b{font-size:2.9cqw;color:#78808b;font-style:italic}.on b{color:#ff454b}small{display:block;font-size:1.14cqw;color:#aeb6c3;margin-top:.3cqw}
+.start{font-size:1.86cqw;padding:.85cqw 3.1cqw}.center{position:absolute;inset:0;display:grid;place-items:center;background:#070a10cb}.box{width:62%;padding:2.6cqw;background:#141a23;border-top:.5cqw solid #c81d25;line-height:1.9}h2{margin:0 0 1cqw;font-size:3cqw}.box button{margin-top:1.2cqw}.grid{display:grid;grid-template-columns:1fr 1fr;gap:.6cqw}.grid div{padding:.5cqw;background:#202630;line-height:1.3}
+.bar{position:absolute;bottom:0;width:100%;background:#0d1118;height:5.45cqw;padding:0 .75cqw;gap:.32cqw}.bar button{font-size:1.28cqw;padding:.95cqw .7cqw;flex:auto}.bar b{color:#ffce50;font-size:1.55cqw}.bar .used{color:#919baa;background:#171c24}
+#stick{display:none}.paper{background:radial-gradient(#64583919 .08cqw,transparent .1cqw) 0 0/.4cqw .4cqw,#e8dfc8;color:#181711;width:83%;padding:2cqw 2.6cqw;transform:rotate(-.7deg);font-family:Georgia,"SimSun",serif}.mast{text-align:center;font:bold 3.02cqw Georgia,serif;letter-spacing:-.045em;border-block:.38cqw double;padding:.5cqw 0}.cols{display:grid;grid-template-columns:54% 46%;margin:1.3cqw 0;line-height:1.65}.cols section{padding-right:1.6cqw}.cols aside{padding-left:1.6cqw;border-left:1px solid}.photo{position:relative;margin-bottom:.65cqw}.photo:after{content:"";position:absolute;inset:0;background:radial-gradient(#211808aa .08cqw,transparent .15cqw) 0 0/.36cqw .36cqw}.photo canvas{filter:grayscale(1) sepia(.55) contrast(1.4)}.paper button{color:white}.paper h2{font-size:3.35cqw;line-height:1.2;margin:.9cqw 0}.paper footer{border-top:1px solid;padding-top:1cqw}
+@media(pointer:coarse),(max-width:700px){main.play{width:min(100vw,144dvh);margin-bottom:min(13vw,18dvh)}#stick{display:block;position:absolute;top:101%;left:4%;width:12cqw;height:12cqw;background:#252d38;border:1px solid #626e7a;border-radius:50%}#stick i{position:absolute;inset:30%;background:#ebc055;border-radius:50%}.bar{top:102%;left:18%;width:81%;height:auto;flex-wrap:wrap}.bar button{font-size:1.7cqw;padding:1.3cqw}.bar b{font-size:1.8cqw}}
+</style>
+</head>
+<body>
+<main id="game"><canvas width="960" height="540" id="screen" aria-label="曼彻斯特雨夜像素街机"></canvas><div id="ui"></div></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),game=$('game'),ui=$('ui'),screenCanvas=$('screen'),hd=screenCanvas.getContext('2d'),world=document.createElement('canvas');
+world.width=480;world.height=270;
+const c=world.getContext('2d');hd.imageSmoothingEnabled=c.imageSmoothingEnabled=false;
+const levels=['卡灵顿奇迹','副班长之战','保级生死战','无尽保级'],desc=['VS 考文垂 · 教学','VS 水晶宫 · 剧情','虚构挑战 · 高难','无时间上限'],names=['格雷泽 OUT','绿金围巾','曼联 DNA','弗格森时间','集中','冲刺'],codes=['q','e','r','f',' ','shift'],hot=['Q','E','R','F','Space','Shift'];
+const awards=['卡灵顿奇迹','最后一道防线','航母靠岸','锋无力','双中卫联防','弗格森时间','真正的红魔','英超最佳防线','曼联名宿','管理层震怒'],conditions=['单局延误 95 分钟','首次获胜','航母掉头累计 10 次','单刀不进累计 5 次','触发双中卫联防','剩余 5 秒内首次锁胜','连续 5 场获胜','连续 60 秒大巴未前进','累计延误 1000 分钟','累计获胜 10 场'];
+const lines=`曼联今天的高位逼抢发生在训练基地。
+这是本赛季曼联第一次成功组织起防线。
+大巴正在寻找空当，这比他们在场上踢得好多了。
+危险！曼联有可能准时抵达球场！
+球迷正在用实际行动支持球队。
+令人难以置信，曼联已经连续十分钟没有失球了。当然，比赛还没有开始。
+VAR 正在检查这辆大巴是否越位。
+曼联终于找到了合适的防守型中场，他目前在曼彻斯特当地超市上班。
+波切蒂诺正在寻找解决方案，球迷已经找到了。
+这脚卡位，直接给卡塞米罗省了一张黄牌。
+守门员教练在路边掏出了小本本。
+司机按了十二声喇叭，看台回了十二遍队歌。
+预期进球 0.00，预期堵车 95 分钟。
+周薪零镑，跑动距离全队断层第一。
+球探已经开始打听前排举伞那位大哥的违约金了。
+车轮不转，积分榜就不会往下掉。
+镜头切到包厢，高层脸比曼彻斯特的天还黑。
+中场缺铁腰？卡灵顿门口站着一排呢。
+司机想挂倒挡，后视镜里全是季票持有者。
+全场最佳：第三排穿雨衣那哥们。
+场上漏得像筛子，场外密不透风。
+导航已经摆烂了，建议全队走着去球场。
+这条人墙拉得比越位线还直，明天直接上一队吧。
+完了，大巴变道了！这过人脚法场上怎么没见过？
+快补位！真让他们开过去今晚就得踢满九十分钟！
+后点漏人了！边路空了一大片！
+这回追速度，味儿太正了，纯正补时曼联。
+大巴一脚油门窜出去了，旁边酒馆瞬间鸦雀无声。
+千万别让他们准点热身，一热身就出事。
+前面一条大马路空着呢，谁去站一下！
+司机晃了个假动作，前排全被晃飞了。
+前面就是球场探照灯，兄弟们顶住啊。
+场边记者连“红魔惨败”四个字都敲好了。
+大巴提速了，主裁还拒绝延期，天塌了。
+推进效率拉满——可惜是开去输球的。
+曼彻斯特就两样东西准时：下雨，和挨揍。
+全队改在车厢过道热身，目前零伤病，赢麻了。
+卡灵顿门口的直播收视率刚超过榜首大战。
+前排记者传回消息：车里有人问能不能直接点球决胜。
+考文垂那场早就演过一遍了：不上场，就不会输。
+嘴上喊着爱曼联，脚下死活不让曼联去上班。
+每多堵十分钟，今晚少丢一个球。
+炸鱼店提前打烊，老板拎着围巾来补防了。
+裁判组喝完第三杯热茶，决定先不催了。
+要不把这辆大巴租给沙特吧，省心。
+只要把对面拖到腿麻，咱的传控就能看。
+别误会，纯属保级期间的临时交通疏导。
+天空体育解说沉默十秒：“……纪律性极强。”
+队医最新报告：四个轮胎比全队都健康。
+80 分钟。现在开始慌，很正常。
+还差几脚油门就到 90 分钟了，咬住。
+85 分钟，老特拉福德的命悬在红绿灯上。
+九十分钟。三分到手。全队还在车上。
+92 分钟了，大伙儿压根没打算放行。
+95 分钟！球还没开，卡灵顿先放炮庆祝了。
+弗格森看了眼表。表停了。
+96 分钟开外，司机直接熄火刷手机去了。`.split('\n');
+const events=['#5 马奎尔 · 航母掉头','#11 齐尔克泽 · 单刀不进','#5 马奎尔 & #26 海文 · 双中卫联防','#8 B 费 · 精准直塞','#10 库尼亚 · 两分钟两球','#10 拉什福德 · 边路爆破','#19 姆伯莫 · 为时已晚','MGR 波切蒂诺 · 战术调整'];
+const reports=['马奎尔已经开始转身了。预计将在下一个转会窗口完成。','没有任何防守球员！等等！他把出口踢飞了！','完美的配合，他们成功防住了自己。','直塞来了！快封虚线那条道！','库尼亚两连加速，司机脚底冒烟了！','拉什福德拉边了！盯住最下面那条小路！','80 分钟反扑！顶住这八秒！','波切蒂诺临场变阵——谁也不知道他要往哪开。'];
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),rand=Math.random,pick=a=>a[Math.floor(rand()*a.length)],floor=Math.floor;
+let stats={badges:[],wins:0,m:0,z:0,total:0,streak:0,best:0,endless:0,mute:false},localOK=true;
+try{Object.assign(stats,JSON.parse(localStorage.getItem('mufc.survival.v1')))}catch{localOK=false}
+function save(){try{localStorage.setItem('mufc.survival.v1',JSON.stringify(stats))}catch{localOK=false}}
+let ac;
+function sound(i=9){
+ if(stats.mute||!ac)return;
+ const f=[100,660,145,1360,310,525,230,410,880,490,120][i];
+ for(let j=0;j<2;j++){
+ const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+j*.115;
+ o.type=i===3?'sine':i%2?'triangle':'square';o.frequency.value=f*(j?i%2?.72:1.45:1);
+ g.gain.setValueAtTime(.035,t);g.gain.exponentialRampToValueAtTime(.0001,t+.23);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.24)}
+}
+function audio(){try{if(!ac)ac=new AudioContext();if(ac.state==='suspended')ac.resume()}catch{}}
+let mode='intro',back='menu',level=0,s,bus,p,keys={},joy=null,time=0,historyLines=[],last=0;
+const H=64,Y=i=>162+i*H;
+function init(l){
+ level=l;let n=l?4:3;acc=0;
+ bus={x:90,y:Y(1),lane:1,vx:0,stopReason:'',hold:0,cd:3,turn:null,signal:null};
+ p={x:193,y:Y(1),net:false,morale:60,dx:0,dy:0,push:0,target:null};
+ s={n,elapsed:0,real:0,left:l===3?Infinity:180,delay:0,won:false,still:0,cd:Array(6).fill(0),buff:Array(6).fill(0),event:null,cool:0,next:[24,19,12,15][l],dual:false,mgr:false,open:false,wing:false,news:'',newsT:0,toast:'',toastT:0,lock:0,mat:0,late:false,flush:0};
+ historyLines=[];comment();clearInput()
+}
+function unlock(i){if(stats.badges.includes(i))return;stats.badges.push(i);s.toast='成就解锁  /  '+awards[i];s.toastT=3;save();sound(8)}
+function say(str,d=3.5){s.news=str;s.newsT=d}
+function comment(id){
+ let a=bus.stopReason?[1,2,5,8,10,11,12,15,16,18,19,20,21,22,23]:[3,4,24,25,26,27,28,29,30,32,33,34,35];
+ const pool=[...a,7,9,13,14,17,...Array.from({length:14},(_,i)=>36+i)].filter(i=>!historyLines.includes(i));
+ id=id||pick(pool);if(historyLines.includes(id))return;
+ historyLines.push(id);if(historyLines.length>15)historyLines.shift();say(lines[id-1],4.3)
+}
+function use(i){
+ if(mode!=='play'||s.cd[i]>0)return;
+ if(i===4){p.net=!p.net;sound();return}
+ if(i===5){
+ let [x,y]=direction(),d=Math.hypot(x,y);
+ if(!d){y=Math.sign((bus.signal?.lane??bus.turn?.lane??bus.lane)*H+162-p.y)|| (p.y>250?-1:1);d=1}
+ p.dx=x/d;p.dy=y/d
+ }
+ s.cd[i]=[14,16,22,level===3?35:Infinity,0,4][i];s.buff[i]=[5,6,5,6,0,.16][i];
+ if(i===1)p.morale=Math.min(100,p.morale+20);
+ if(i===2&&charging()){if(s.event.id===3)bus.signal=null;s.event=null;say('曼联 DNA · 已打断加速蓄力')}
+ if(i===3)comment(56);
+ sound(i+1)
+}
+function direction(){
+ let x=+(keys.d||keys.arrowright||0)-(keys.a||keys.arrowleft||0),y=+(keys.s||keys.arrowdown||0)-(keys.w||keys.arrowup||0);
+ if(x||y){p.target=null;return [x,y]}
+ if(joy)return [joy.x,joy.y];
+ if(p.target)return [p.target.x-p.x,p.target.y-p.y];
+ return [0,0]
+}
+function move(dt){
+ let [x,y]=direction(),d=Math.hypot(x,y),speed=180*(1+Math.max(0,p.morale-60)*.003)*(s.buff[3]?1.35:1);
+ let step=Math.min(speed*dt,p.target?d:Infinity);
+ if(s.buff[5]>1e-9){x=p.dx;y=p.dy;d=1;step=520*Math.min(dt,s.buff[5])}
+ p.running=d>.01;if(d){p.x+=x*step/d;p.y+=y*step/d}
+ p.x=clamp(p.x+p.push*dt,20,943);p.y=clamp(p.y,Y(0)-22,Y(s.n)-12);p.push*=Math.exp(-9*dt);
+ if(p.target&&d<1)p.target=null
+}
+function laneFar(){
+ let a=Array.from({length:s.n+Number(s.wing)},(_,i)=>i).filter(i=>i!==bus.lane&&Math.abs(Y(i)-p.y)>44);
+ return a.sort((i,j)=>Math.abs(Y(j)-p.y)-Math.abs(Y(i)-p.y))[0]??(bus.lane?0:s.n-1)
+}
+function turn(lane,duration=.68){
+ bus.signal=null;bus.turn={lane,from:bus.y,t:0,duration};bus.cd=[5,4,3.5,3.5][level];bus.hold=0
+}
+function charging(){let e=s.event;return e&&(e.id===3&&e.t<1.5||e.id===4&&e.t>=1.6&&e.t<3.6)}
+function trigger(id,lane=laneFar()){
+ let reverse=id===7&&rand()<.5;
+ if(id===6&&s.wing){s.wing=false;turn(s.n-1)}
+ s.event={id,t:0,duration:[3,2.5,8,3.9,5.2,8.5,8,reverse?2.5:4][id],lane,reverse};
+ s.cool=12;say(reports[id]);sound(id);
+ if(id===0&&++stats.m>=10)unlock(2);
+ if(id===1&&++stats.z>=5)unlock(3);
+ if(id===2){s.dual=true;unlock(4)}
+ if(id===7){s.mgr=true;if(!reverse)turn(lane)}
+ if(id<2)save()
+}
+function canEvent(){return !s.event&&s.cool<=0}
+function tactics(dt){
+ let b=bus,e=s.event;
+ if(e){
+
+ if(e.id===5&&e.t+1e-9>=1.5&&!s.wing){s.wing=true;turn(s.n)}
+ if(e.id===4&&e.t>=1.6&&!e.gap){e.gap=true;say('库尼亚 · 第二脚油门准备中',2);sound(4)}
+ if(e.t+1e-9>=e.duration){s.event=null;e=null}
+ }
+ if(s.wing&&e?.id!==5){s.wing=false;if(b.lane>=s.n||b.turn?.lane>=s.n||b.signal?.lane>=s.n)turn(s.n-1)}
+ const gap=p.x<b.x||p.x>b.x+220||Math.abs(p.y-b.y)>width();
+ if(gap&&!s.open&&canEvent()&&rand()<.15)trigger(1);
+ s.open=gap;
+ if(canEvent()&&s.real>=s.next&&!b.turn&&!b.signal){
+ s.next=s.real+[24,19,12,Math.max(12,15-floor(s.real/30))][level];
+ if(!s.dual&&rand()<.25)trigger(2);
+ else if(level&&!s.mgr&&rand()<.3&&b.x>=140)trigger(7);
+ else if(level&&!s.buff[2])trigger(level>1&&rand()<.5?5:4)
+ }
+ b.cd-=dt;
+ if(b.turn){
+ let a=b.turn;a.t+=dt;let u=Math.min(1,a.t/a.duration);b.y=a.from+(Y(a.lane)-a.from)*u*u*(3-2*u);
+ if(u===1){b.lane=a.lane;b.turn=null}
+ }else if(b.signal){
+ let a=b.signal;a.t-=dt;
+ if(a.t<=1e-9){
+ if(a.fake){a.fake=false;a.lane=Array.from({length:s.n},(_,i)=>i).filter(i=>i!==b.lane&&i!==a.lane).sort((i,j)=>Math.abs(Y(j)-p.y)-Math.abs(Y(i)-p.y))[0];a.t=[1.2,1,.85,.85][level];comment(31)}
+ else{let slow=canEvent()&&rand()<.12;turn(a.lane,slow?3:.68);if(slow)trigger(0)}
+ }
+ }else if((b.hold+1e-9>=2||b.cd<=0)&&s.event?.id!==3&&s.event?.id!==5&&s.event?.id!==7){
+ let lane=laneFar(),fake=rand()<[0,.1,.2,.2][level];
+ if(canEvent()&&level&&!s.buff[2]&&rand()<.2){trigger(3,lane);b.signal={lane,t:1.5,fake:false}}
+ else b.signal={lane:fake?(b.lane+1)%s.n:lane,t:[1.2,1,.85,.85][level],fake}
+ }
+}
+function width(){return p.net?83:s.buff[0]?48:s.buff[1]?39:29}
+function counts(b){return Math.abs(b.vx)<2&&(b.stopReason==='fans'||b.stopReason==='skill')}
+function speed(){return level===3?Math.min(17.5,12+floor(s.real/30)*.75):[9,11,13][level]}
+function drive(dt){
+ const b=bus,e=s.event,i=e?.id,t=e?.t;
+ let mult=i===3&&t+1e-9>=1.5?1.75:i===4&&(t<1.6||t>=3.6)?1.65:i===6?1.5:i===7?1.2:1;
+ const dx=p.x-b.x,dy=Math.abs(p.y-b.y),block=dx>=-5&&dx<=(s.buff[1]?76:59)&&dy<=width();
+ let prev=b.stopReason;b.stopReason='';
+ b.vx=speed()*(s.buff[2] ? .25 : mult);
+ if(e?.reverse)b.vx=-20;
+ else if(i<=2){b.vx=0;b.stopReason='skill'}
+ else if(block){
+ if(p.net)b.vx=speed()*.35*(s.buff[2] ? .25 : 1);
+ else{b.vx=0;b.stopReason='fans'}
+ }
+ if(b.stopReason==='fans'){
+ b.hold+=dt;p.morale=Math.min(100,p.morale+dt*1.8);if(!prev)sound(10)
+ }else{
+ if(prev==='fans'&&b.vx>0){p.morale=Math.max(0,p.morale-4);p.push=125*(1-p.morale/180)*((s.buff[0]||s.buff[3]) ? .16 : 1)}
+ b.hold=0
+ }
+ if(dx>=-5&&dx-b.vx*dt< -5&&b.vx>0){p.morale=Math.max(0,p.morale-6);p.push=105}
+ b.x+=b.vx*dt;
+ s.still=b.vx>0?0:s.still+dt;if(s.still+1e-9>=60)unlock(7)
+}
+function resolve(dt){
+ let before=floor(s.delay);
+ if(counts(bus)){s.delay+=dt;stats.total+=dt}
+ let m=floor(s.delay);
+ if(m!==before){
+ if(m===10)comment(6);
+ if(level&&m>=80&&!s.late){s.late=true;trigger(6)}
+ let k=({80:50,85:52,88:51,90:53,92:54,95:55,96:57})[m];if(k)comment(k)
+ }
+ if(stats.total>=1000)unlock(8);
+ stats.best=Math.max(stats.best,m);if(level===3)stats.endless=Math.max(stats.endless,m);
+ if(!s.won&&m>=90){
+ s.won=true;s.lock=1.5;stats.wins++;stats.streak++;unlock(1);
+ if(s.left<=5+1e-9)unlock(5);if(stats.streak>=5)unlock(6);if(stats.wins>=10)unlock(9);save();controls()
+ }
+ if(m>=95)unlock(0);
+ if(bus.x>=870||s.left<=0)finish()
+}
+function tick(dt){
+ let frozen=level!==3&&s.buff[3]>0;
+ if(!frozen)dt=Math.min(dt,s.left);
+ s.real+=dt;if(!frozen){s.elapsed+=dt;s.left=s.left<=dt+1e-9?0:s.left-dt}
+ s.cool-=dt;s.toastT-=dt;s.lock-=dt;s.newsT-=dt;
+ move(dt);tactics(dt);drive(dt);if(s.event)s.event.t+=dt;
+ for(let i=0;i<6;i++){s.buff[i]=s.buff[i]<=dt+1e-9?0:s.buff[i]-dt;s.cd[i]=s.cd[i]<=dt+1e-9?0:s.cd[i]-dt}
+ if(s.newsT<=0)comment();
+ if(level===1&&s.mat<2&&s.elapsed+1e-9>=[35,59][s.mat]){
+ say(++s.mat===1?'35′  马特塔破门！水晶宫 1–0 曼联':'59′  马特塔梅开二度！水晶宫 2–0 曼联',5);sound(4)}
+ if((s.flush+=dt)>=1){save();s.flush=0}
+ resolve(dt)
+}
+function result(d){
+ let m=floor(d);
+ return m<15?['0-5 惨败','准时到场，准时下班。']:m<30?['0-4 惨败','球迷的防守水平逐渐接近曼联后防线。']:m<60?['0-3 落败','你已经比场上的中后卫努力了。']:m<80?['1-2 落败','至少我们赢得了控球率。']:m<90?['1-2 遭绝杀','就差最后一点曼联 DNA。']:m<95?['2-1 获胜','保级六分战！']:m===95?['3-1 考文垂','解锁历史成就「卡灵顿奇迹」']:['6-0 狂胜','连司机都拿到了助攻。']
+}
+// Integer pixel world
+const red='#c81d25',dark='#7b1116',hi='#eb4046',gold='#df9d38',yellow='#f0c420',green='#1e7a46',ink='#090e15',white='#fff4cf';
+function r(x,y,w,h,col){c.fillStyle=col;c.fillRect(floor(x),floor(y),Math.ceil(w),Math.ceil(h))}
+function line(x,y,X,Y,col,w=1){let n=Math.max(1,Math.abs(X-x),Math.abs(Y-y));for(let i=0;i<=n;i++)r(x+(X-x)*i/n,y+(Y-y)*i/n,w,w,col)}
+function poly(pts,col){c.fillStyle=col;c.beginPath();pts.forEach(([x,y])=>c.lineTo(x,y));c.closePath();c.fill()}
+function label(str,x,y,size,color='#fff',align='left',ctx=hd,max=960){ctx.font='bold '+size+'px '+(ctx===c?'monospace':'"Microsoft YaHei",sans-serif');ctx.fillStyle=color;ctx.textAlign=align;ctx.fillText(str,x,y,max)}
+function rect(x,y,w,h,col){hd.fillStyle=col;hd.fillRect(x,y,w,h)}
+function noise(i){let a=Math.sin(i*78.233)*43758.545;return a-floor(a)}
+function reflect(x,y,n,col,w=10){
+ for(let j=0;j<n;j+=2){let a=noise(x+j+floor(time*4)*.03);if(a>.23)r(x+(noise(j+x)-.65)*w,y+j,a*w,1,col)}
+}
+function lamp(x,y,h){
+ r(x-2,y-h,4,h,ink);r(x-1,y-h,1,h,'#536073');r(x-4,y-4,8,5,ink);
+ r(x,y-h,15,2,ink);r(x+8,y-h+2,10,2,gold);r(x+10,y-h+2,6,1,white);
+ for(let i=0;i<4;i++)r(x+6-i*2,y-h-i,14+i*4,8+i*3,'#ffa5220c');
+ poly([[x+9,y-h+4],[x+17,y-h+4],[x+40,y],[x-13,y]],'#df9d3810');
+ reflect(x+12,y,115,'#df9d3865',9);reflect(x+17,y,56,'#ffc45a65',4)
+}
+function tower(x,y,h){
+ for(let i=-1;i<=1;i+=2)line(x+i*5,y,x+i*2,y-h,ink,2);
+ for(let j=0;j<h;j+=6)line(x-4,y-j,x+4,y-j-5,'#404958');
+ r(x-13,y-h-7,27,14,'#46576c');r(x-16,y-h-10,33,20,'#c7e6ff16');
+ for(let j=0;j<3;j++)for(let i=0;i<6;i++)r(x-11+i*4,y-h-5+j*4,3,3,'#edf7ff')
+}
+function houses(y){
+ for(let i=0;i<15;i++){
+ let x=i*34-6,h=18+floor(noise(i)*8);
+ r(x,y-h,34,h,i%2?'#392327':'#43282a');r(x+4,y-h-10,5,11,'#271f24');
+ for(let j=0;j<7;j++)r(x+j,y-h-j,34-j*2,1,'#202732');
+ r(x,y-h,34,2,ink);
+ for(let k=0;k<3;k++){let a=x+4+k*10;r(a,y-h+5,6,9,ink);r(a+1,y-h+6,4,6,noise(i*3+k)>.55?'#bf8041':'#394250');r(a+3,y-h+6,1,6,ink);r(a,y-h+9,6,1,ink)}
+ for(let j=0;j<12;j++)r(x+noise(i+j)*30,y-noise(j)*h,3,1,'#ae635527')
+ }
+}
+function street(hero){
+ let top=hero?156:63;
+ r(0,0,480,270,'#12161d');
+ for(let i=0;i<52;i++){let h=noise(i)*47+10;r(i*10,top-h-12,11,h+12,'#1c2430');for(let j=0;j<6;j++)r(i*10+3,top-h+j*5,2,1,noise(j+i)>.7?'#84633e':'#303946')}
+ houses(top-4);
+ if(hero){
+ tower(285,146,98);tower(447,150,120);
+ poly([[302,103],[480,49],[480,156],[302,156]],'#090e15');
+ for(let i=0;i<8;i++)line(301,103+i*5,480,49+i*5,i===1?red:'#303744',2);
+ for(let i=0;i<25;i++)line(306+i*7,104-i*2.12,306+i*7,138-i*2.12,'#161c26',2);
+ label('OLD TRAFFORD',380,110,10,hi,'left',c)
+ }else{
+ tower(455,61,22);r(426,48,54,15,ink);r(426,49,54,2,red);label('STADIUM',452,59,7,white,'center',c);
+ }
+ r(0,top,480,210,'#181d25');
+ for(let i=0;i<1150;i++)r(noise(i)*480,top+noise(i+100)*162,noise(i+3)*9,1,i%2?'#222833':'#141923');
+ if(!hero){
+ for(let i=0;i<=5;i++){
+ let y=65+32*i;
+ if(i>=s.n&&!s.wing){r(0,y,480,225-y,'#11161edd');break}
+ if(i<5)for(let x=6;x<480;x+=25)r(x,y,14,1,'#535965')
+ }
+ for(let y of [60,225]){r(0,y,480,4,'#2c3442');for(let x=0;x<480;x+=13)r(x,y,12,1,'#616875')}
+ for(let x=0;x<23;x+=4)r(x,57,2,170,ink);
+ for(let y of [55,215]){r(0,y,23,18,'#602e2b');for(let j=0;j<5;j++)for(let k=0;k<3;k++)r(k*8-j%2*3,y+j*3,7,2,'#874235');r(0,y,24,3,'#656675')}
+ r(0,48,48,9,ink);label('CARRINGTON',2,55,7,white,'left',c);
+ for(let i=0;i<40;i++)for(let j=0;j<3;j++)r(431+j*4,65+4*i,4,4,(i+j)%2?'#b0b0a6':ink);
+ for(let i=0;i<12;i++){r(465,66+i*13,15,12,'#303845');r(466,67+i*13,2,10,red)}
+ houses(263);
+ for(let x of [72,205,368])lamp(x,62,25);
+ for(let x of [38,372]){person(x,62,0,false,true);r(x+4,53,7,5,ink);r(x+11,54,3,3,'#657080');if(time%1<.6)r(x+5,52,2,2,hi);line(x+7,58,x+5,62,ink);line(x+7,58,x+10,62,ink)}
+ label('REC',387,57,6,hi,'left',c)
+ }else{for(let x of [35,214,400])lamp(x,155,68);for(let x=0;x<480;x+=52)r(x,193,30,2,'#555559')}
+ for(let j=0;j<28;j++){let u=(time+noise(j)*2)%1,x=noise(j+2)*480,y=top+noise(j+35)*146;r(x-u*4,y,u*8,1,'#8096b554');r(x-2,y+1,4,1,'#475263')}
+}
+function rain(){
+ for(let i=0;i<520;i++){
+ let y=(noise(i)*270+time*(66+i%55))%270,x=(noise(i+111)*480-y*.28+480)%480;
+ line(x,y,x-1,y+3,i%4?'#97b1d135':'#aabfde65')
+ }
+}
+function coach(x,y,scale,stopped=false,dir=0){
+ c.save();c.translate(floor(x),floor(y));c.scale(scale,scale);
+ for(let a of [-11,-4]){
+ for(let j=0;j<5;j++)poly([[0,a-1],[0,a+2],[50-j*8,a+12-j*2],[50-j*8,a-4+j]],'#ffdf8117');
+ reflect(4,a+7,18,'#ffd47075',9)
+ }
+ r(-85,-2,90,5,'#090d14');reflect(-76,3,20,'#cf282950',56);
+ for(let j=0;j<5;j++){let u=(time*1.5+j*.21)%1;r(-83-u*12,-3-u*4,3+u*3,2,'#c7ced558')}
+ if(stopped)c.translate(Math.round(Math.sin(time*38)),0);
+ r(-83,-29,80,27,ink);r(-84,-26,84,22,red);r(-83,-5,83,4,dark);
+ r(-81,-31,75,3,hi);r(-80,-30,73,2,'#fb6766');r(-73,-33,19,3,'#545364');r(-44,-33,17,3,'#555469');
+ r(-82,-26,69,12,ink);r(-81,-25,66,8,'#283644');
+ for(let j=-80;j< -16;j+=9){r(j,-25,1,10,ink);line(j+2,-19,j+6,-24,'#425160');r(j+1,-17,4,2,'#111823');r(j+1,-25,5,1,'#9d7243')}
+ r(-13,-27,12,15,ink);r(-12,-25,10,11,'#394c5c');line(-12,-16,-7+Math.sin(time*5)*4,-23,ink);
+ r(-2,-26,1,14,hi);r(-2,-23,4,1,ink);r(1,-23,2,5,ink);
+ r(-83,-13,69,1,hi);r(-81,-6,66,1,dark);r(-10,-8,10,3,ink);
+ label('MANCHESTER UNITED',-80,-7,6,'white','left',c,65);
+ label('FIRST TEAM',-49,-19,5,white,'center',c);
+ for(let x of [-71,-59,-17]){
+ r(x-4,-6,9,8,ink);r(x-3,-7,7,10,ink);r(x-2,-5,5,6,'#6d7481');r(x-1,-4,3,4,'#232834');r(x,-3,1,1,white)
+ }
+ r(-84,-11,2,6,stopped?'#ff5948':'#89171c');if(stopped){r(-85,-10,2,3,'#ffad66');reflect(-85,0,13,'#ff343457')}
+ for(let a of [-11,-4]){r(-5,a,5,2,'#ffb93a');r(-3,a,4,2,'#ffffed')}
+ if(dir&&time%.5<.3){r(-7,dir<0?-13:-4,3,2,'#ffab00');r(-82,dir<0?-13:-4,3,2,'#ffc433')}
+ if(stopped)for(let j=0;j<3;j++){let a=3+j*3+floor(time*6)%3;line(a,-14,a+2,-11,'#ffdc78');line(a+2,-11,a,-8,'#ffdc78')}
+ c.restore()
+}
+function person(x,y,i,run,press=false){
+ let k=run?Math.sign(Math.sin(time*19+i)):0;
+ r(x-4,y,8,2,'#090c12');r(x-2-k,y-3,2,4,ink);r(x+1+k,y-3,2,4,ink);
+ r(x-3,y-9,7,7,ink);r(x-2,y-8,5,5,press?'#63758b':i%2?'#374563':'#293346');r(x-1,y-8,2,3,red);
+ r(x-2,y-12,5,4,'#e5aa78');r(x-3,y-13,6,2,press?ink:red);r(x-4,y-12,5,1,press?ink:hi);r(x-2,y-10,1,1,ink);
+ if(!press){r(x-3,y-8,7,2,green);for(let j=0;j<5;j++)r(x+j*2-2,y-8+(j>2?Math.sin(time*9+i):0),2,2,j%2?green:yellow)}
+}
+function ring(x,y,w,h,col){for(let a=0;a<6.28;a+=.045)if(a%.78<.53)r(x+w*Math.cos(a),y+h*Math.sin(a),2,1,col)}
+function match(){
+ street(false);
+ const b=bus,x=b.x/2,y=b.y/2,X=p.x/2,A=p.y/2,e=s.event,i=e?.id;
+ if(s.buff[3]&&level!==3)poly([[220,40],[250,40],[X+41,A+9],[X-41,A+9]],'#ffde7638');
+ if(s.buff[2]){ring(x-34,y-7,59,22,hi);ring(x-34,y-7,62,24,dark)}
+ if(e&&i===3&&e.t<1.5)for(let j=x;j<465;j+=10)r(j,Y(e.lane)/2,6,2,yellow);
+ if(i===5||s.wing)for(let j=0;j<480;j+=10)r(j,Y(s.n)/2,6,2,yellow);
+ coach(x,y,1,!!b.stopReason,b.signal?b.signal.lane-b.lane:b.turn?b.turn.lane-b.lane:0);
+ if(b.signal){let a=Y(b.signal.lane)/2;for(let j=0;j<3;j++){line(x+4+j*6,a-4,x+8+j*6,a,yellow);line(x+8+j*6,a,x+4+j*6,a+4,yellow)}}
+ if(i===1){let u=e.t*21;r(x+u,y-u,5,5,white);r(x+u+1,y-u+2,2,2,ink)}
+ if(i===2||i===7){for(let k of [-1,1]){let a=x-18,h=y-14;line(a,h,a+14,h+12*k,yellow,2);r(a+8,h+12*k,7,2,yellow);r(a+14,h+12*k-(k>0?6:0),2,7,yellow)}}
+ if(p.target)ring(p.target.x/2,p.target.y/2,6,3,white);
+ let n=s.buff[1]?16:10,rad=width()/2;
+ ring(X,A-4,19,rad+3,yellow);ring(X,A-4,20,rad+4,green);
+ for(let j=0;j<n;j++){
+ let a=floor(j/2)/(n/2-1)-.5;
+ person(X+(j%2?5:-6)+Math.sin(j*5+time*3)*1.5,A+1+a*rad*1.65+(j%2)*3,j,p.running)
+ }
+ if(s.buff[0]){r(X-15,A-25,4,48,yellow);r(X-14,A-24,2,46,green);r(X-20,A-27,41,8,green);label('GLAZERS OUT',X,A-21,6,yellow,'center',c)}
+ poly([[X-4,A-rad-13],[X+4,A-rad-13],[X,A-rad-8]],yellow);
+ rain();hd.drawImage(world,0,0,960,540);hud()
+}
+function hud(){
+ const b=bus,m=floor(s.delay),active=counts(b),distance=Math.ceil(clamp((870-b.x)/780,0,1)*1000);
+ rect(0,0,960,80,'#0c1017');rect(0,0,7,80,red);
+ label('0'+(level+1)+'   /   '+levels[level],22,25,16);
+ label(level===3?'∞  '+floor(s.real)+'s':Math.ceil(s.left)+'′',20,66,37,s.buff[3]?yellow:'#fff');
+ label(s.buff[3]&&level!==3?'时间冻结':'剩余时间',119,62,14,'#abb3c1');
+ rect(275,8,1,64,'#394552');rect(675,8,1,64,'#394552');
+ label(m+'′',470,61,61,active?(time%.65<.38?'#ff454c':'#ff8682'):'#86909f','right');
+ label('有效延误  /  '+(active?'计时中':'暂停'),476,31,16,active?'#66e3a2':'#a8b2c0');
+ label(s.won?(m>=95?'历史成就已解锁':'距复刻还差 '+(95-m)+'′'):'距胜利还差 '+(90-m)+'′',476,58,16,white);
+ label(distance+' m',694,33,25);label('预计胜率 '+(s.won?100:floor(clamp(4+m*.91+distance*.009,1,97)))+'%',940,31,16,white,'right');
+ label('士气 '+floor(p.morale),695,61,14);rect(766,51,173,10,'#333944');rect(766,51,p.morale*1.73,10,p.morale>40?'#45b677':gold);
+ let e=s.event,tutorial=level===0&&s.real<13;
+ let msg=tutorial?['WASD / 点路面，站到红大巴车头前面去。','看黄色箭头！大巴要变道，赶紧跟着切过去。','Space 切阵型，Shift 冲刺。拖够 90′ 就算赢。'][floor(s.real/4.34)]:s.news;
+ rect(0,80,960,30,'#121821ed');rect(13,85,49,20,red);label('LIVE',20,100,14);
+ label(msg,73,101,16,'#f1f1eb','left',hd,865);
+ rect(0,451,960,37,'#0c1119ef');
+ if(e){
+ let i=e.id;rect(0,451,960*(1-e.t/e.duration),3,gold);
+ for(let j=0;j<5;j++)for(let k=0;k<5;k++)if([0x117d51,0xe8ba2e,0x11feee,0x2117c4,0xaaa54a,0x1087e1,0x457d44,0x1b22db][i]>>j*5+k&1)rect(14+4*k,460+4*j,4,4,yellow);
+ label(events[i],43,476,16,white);label((charging()||i===5&&e.t<1.5?'预警  ':'')+(e.duration-e.t).toFixed(1)+'s',415,476,15,yellow,'right')
+ }else label('WASD / 方向键移动   ·   点按集合   ·   Esc 暂停',14,475,15,'#b8c3d0');
+ label(s.lock>0?'90′   胜利已锁定！继续冲击 95′':s.toastT>0?s.toast:(p.net?'展开 · 缓行不计时':'集中 · 正面拦截')+'   /   最高 '+(level===3?stats.endless:stats.best)+'′',943,476,17,yellow,'right');
+ if(s.lock>0){rect(275,0,400,80,red);label('90′  胜利已锁定',475,53,36,'white','center')}
+ for(let i=0;i<6;i++){
+ let v=s.buff[i],cd=s.cd[i],el=$('k'+i),str=i===4?(p.net?'展开':'集中'):v>0?'生效 '+Math.ceil(v):cd===Infinity?'已用':cd>0?Math.ceil(cd)+'s':names[i];
+ if(el.textContent!==str)el.textContent=str;el.parentElement.className=v?'red':cd?'used':''
+ }
+}
+function cinema(){
+ if(mode!=='intro'||time>=6.3){
+ street(true);coach(mode==='intro'?190+(time-6.3)*132:414,169,2);rain();
+ hd.drawImage(world,0,0,960,540);
+ if(mode!=='intro'){rect(0,0,440,302,'#0a0e154f');return}
+ }else{
+ rect(0,0,960,540,'#050608');for(let j=0;j<540;j+=4)rect(0,j,960,1,'#e2303011');rect(0,time*250%540,960,2,red)
+ }
+ if(time<3.8){
+ let first=time<1.8;
+ if(first||time>2){
+ rect(75,151,8,140,red);label('BREAKING   /   体育快讯     '+(first?'2026.12.05':'2026.12.13'),104,185,22,hi);
+ label(first?'曼联球迷阻止自家球队大巴出发。':'曼联来到塞尔赫斯特公园。',104,237,32);
+ label(first?'比赛推迟 95 分钟。曼联 3-1 考文垂。':'水晶宫 2-1 曼联。',104,284,30)}
+ }else if(time<6.3){
+ ['我们终于找到了问题所在。','不是阵型。','不是引援。','也不是教练。'].forEach((a,i)=>{if(time>=3.8+i*.55)label(a,480,177+i*57,32,'white','center')})
+ }else label('是这辆车。',480,415,36,'white','center');
+ label('任意键 / 点击跳过',922,508,15,'#bbc0cb','right')
+}
+const btn=(action,title,cls='')=>'<button data-a="'+action+'" class="'+cls+'">'+title+'</button>';
+function clearInput(){keys={};joy=null;if(p)p.target=null}
+function show(next,html){
+ clearInput();mode=next;game.className=next==='play'?'play':'';ui.innerHTML=html
+}
+function menu(){
+ show('menu','<div class="top"><span class="red" style="padding:.42cqw .8cqw">LIVE</span> MCR &nbsp; / &nbsp; 16-BIT FOOTBALL &nbsp; • &nbsp; 2026 <span class="push"></span>'+btn('help','玩法')+btn('aw','成就 '+stats.badges.length+'/10')+btn('mute',stats.mute?'静音':'音效 开')+btn('full','全屏')+'</div><div class="brand"><b class="gold" style="letter-spacing:.15em;font-size:1.15cqw">MANCHESTER UNITED SURVIVAL SIMULATOR</b><h1>曼联保级模拟器</h1><div class="sub">最后一道防线</div></div><div class="menu"><div class="row"><b>选择关卡 &nbsp; / &nbsp; SELECT MATCH</b><span class="push gold">'+(localOK?'最高延误 '+stats.best+'′　无尽 '+stats.endless+'′':'存储不可用 · 仅本次有效')+'</span></div><div class="levels">'+levels.map((a,i)=>btn(i,'<b>0'+(i+1)+'</b><span>'+a+'<small>'+desc[i]+'</small></span>',level===i?'on':'')).join('')+'</div><div class="row">堵住车头，累计延误 <strong class="gold">90 分钟</strong>，拯救曼联。<span class="push"></span>'+btn('start','按任意键，拯救曼联　▶','red start')+'</div></div>')
+}
+function panel(next,title,body,actions){
+ show(next,'<div class="center"><div class="box"><h2>'+title+'</h2>'+body+'<div class="row">'+actions+'</div></div></div>')
+}
+function start(){
+ if(level===1)panel('archive','水晶宫 2-1 曼联','<b class="gold">2026.12.13 · 塞尔赫斯特公园</b><p>马特塔 35′、59′ 梅开二度　／　姆伯莫 80′ 扳回一球</p>那天车开得太顺了。今天重新来过——别让他们准点进场。',btn('go','开堵　↵','red')+btn('menu','返回'));
+ else begin()
+}
+function begin(){init(level);controls()}
+function controls(){
+ let html='<div id="stick"><i></i></div><div class="bar">'+hot.map((a,i)=>btn('k'+i,'<b>'+a+'</b> <span id="k'+i+'">'+names[i]+'</span>')).join('')+btn('mute',stats.mute?'静音':'音效')+btn('pause','暂停')+btn('restart','重开')+btn('full','全屏')+btn('aw','成就')+(s.won?btn('end','结算 ↵','red'):'')+'</div>';
+ if(mode==='play')ui.innerHTML=html;else show('play',html)
+}
+function pause(){panel('pause','比赛暂停','有效延误 '+floor(s.delay)+'′　·　'+levels[level],btn('resume','继续比赛','red')+btn('help','玩法')+btn('aw','成就')+btn('restart','重新开始')+btn('menu','返回主菜单'))}
+function abandon(){if(s&&!s.won&&['play','pause'].includes(mode)){stats.streak=0;save()}}
+function finish(){
+ if(!s.won)stats.streak=0;save();
+ let m=floor(s.delay),[score,copy]=result(m);
+ show('end','<div class="center"><article class="paper"><div class="mast">MANCHESTER EVENING FOOTBALL EXTRA</div><div class="cols"><section><b>'+(m===95?'2026.12.05 历史复刻':'赛果速报（虚构模拟）')+'　 /　 延误 '+m+'′</b><h2>曼联 '+score+'</h2>'+copy+'<hr>用时 '+floor(s.real)+' 秒　｜　士气 '+floor(p.morale)+'<br>个人纪录 '+stats.best+'′　｜　无尽 '+stats.endless+'′<br>胜场 '+stats.wins+'　｜　连胜 '+stats.streak+'<p>'+(m>=95?'★ 卡灵顿奇迹 · 已载入史册':s.won?'三分到手，下回冲 95′。':'车进场了。今晚早点睡吧。')+'</p></section><aside><div class="photo"><canvas id="print" width="414" height="114"></canvas></div><strong>旧闻回放 · 2026.12.05</strong><br>大巴晚点 95 分钟，曼联 3-1 掀翻考文垂。库尼亚 8′、10′ 连入两球，B 费两助一射。</aside></div><footer class="row">'+btn('restart','再来一局','red')+btn('menu','换一关')+btn('aw','成就')+'<b class="push">MCR　/　FINAL EDITION</b></footer></article></div>');
+ $('print').getContext('2d').drawImage(world,clamp(bus.x/2-123,0,273),clamp(bus.y/2-38,0,168),207,57,0,0,414,114)
+}
+function act(a){
+ audio();
+ if(/^\d$/.test(a)){level=+a;menu();return}
+ if(/^k\d$/.test(a)){use(+a[1]);return}
+ switch(a){
+ case 'menu':abandon();menu();break;
+ case 'restart':abandon();start();break;
+ case 'start':start();break;
+ case 'go':begin();break;
+ case 'resume':controls();break;
+ case 'pause':pause();break;
+ case 'mute':stats.mute=!stats.mute;save();if(mode==='play')controls();else menu();sound();break;
+ case 'full':if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>{});break;
+ case 'end':if(s.won)finish();break;
+ case 'back':({menu,pause,play:controls,end:finish})[back]();break;
+ case 'aw':back=mode;panel('aw','成就　'+stats.badges.length+' / 10','<div class="grid">'+awards.map((a,i)=>'<div class="'+(stats.badges.includes(i)?'gold':'')+'">'+(stats.badges.includes(i)?'★ ':'◇ ')+a+'<small>'+conditions[i]+'</small></div>').join('')+'</div>累计 '+floor(stats.total)+'′　航母 '+stats.m+' 次　单刀 '+stats.z+' 次　连胜 '+stats.streak+'　获胜 '+stats.wins+(localOK?'':'　存储不可用'),btn('back','返回','red'));break;
+ case 'help':back=mode;panel('help','更衣室小黑板','虚构街机地图，1 秒 = 1 分钟。180 秒内把车堵够 90′ 就算赢，按 Enter 随时结算，或者接着冲 95′。<p>WASD / 方向键 / 点路面移动。集中人墙站车头前才计时，堵满 2 秒盯紧黄色箭头准备跟车换道。Space 切展开（只能减速），Shift 冲刺，Esc 暂停。</p>Q 举横幅 5 秒　·　E 喊 6 个增援，士气 +20<br>R 减速 5 秒并打断蓄力　·　F 停表加速 6 秒（每局一次，无尽关改为可重复提速）',btn('back','懂了','red'));break
+ }
+}
+window.addEventListener('keydown',e=>{
+ let k=e.key.toLowerCase();if(e.ctrlKey||e.metaKey||e.altKey||k==='tab'||k==='f11')return;
+ e.preventDefault();if(e.repeat)return;audio();
+ if(mode==='intro')menu();
+ else if(mode==='menu'){if(k==='arrowleft'||k==='arrowright'){level=(level+(k==='arrowleft'?3:1))%4;menu()}else start()}
+ else if(mode==='archive')k==='escape'?menu():begin();
+ else if(mode==='play'){
+ keys[k]=true;if(k==='escape')pause();else if(k==='enter'&&s.won)finish();else if(codes.includes(k))use(codes.indexOf(k))
+ }else if(k==='escape'||k==='enter')act(mode==='pause'?'resume':mode==='end'?'menu':'back')
+});
+window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
+window.addEventListener('blur',()=>{if(mode==='play')pause();save()});
+window.addEventListener('pagehide',save);
+function stick(e){let a=$('stick'),v=a.getBoundingClientRect(),x=e.clientX-v.left-v.width/2,y=e.clientY-v.top-v.height/2,d=Math.max(1,Math.hypot(x,y)/(v.width*.31));a.firstChild.style.transform='translate('+x/d+'px,'+y/d+'px)';joy={id:e.pointerId,x,y};p.target=null}
+ui.addEventListener('pointerdown',e=>{
+ if(mode==='intro'){audio();menu();return}
+ if(e.target.closest('button')||mode!=='play')return;
+ if(e.target.closest('#stick')){ui.setPointerCapture(e.pointerId);stick(e);return}
+ let a=screenCanvas.getBoundingClientRect();p.target={x:clamp((e.clientX-a.left)*960/a.width,20,943),y:clamp((e.clientY-a.top)*540/a.height,Y(0)-22,Y(s.n)-12)}
+});
+ui.addEventListener('pointermove',e=>{if(joy?.id===e.pointerId)stick(e)});
+for(let k of ['pointerup','pointercancel'])ui.addEventListener(k,e=>{if(joy?.id===e.pointerId){joy=null;$('stick').firstChild.style.transform=''}});
+ui.addEventListener('click',e=>{let el=e.target.closest('button');if(el){el.blur();act(el.dataset.a)}});
+let acc=0;
+function frame(now){
+ let dt=Math.min(.1,(now-last)/1000);last=now;
+ if(['play','intro','menu'].includes(mode))time+=dt;
+ if(mode==='intro'&&time>=8)menu();
+ if(mode==='intro'||mode==='menu')cinema();
+ if(mode==='play'){
+ acc+=dt;while(acc>=1/120&&mode==='play'){tick(1/120);acc-=1/120}
+ if(mode==='play')match()
+ }
+ requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
